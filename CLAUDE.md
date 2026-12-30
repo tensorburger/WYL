@@ -10,7 +10,8 @@ Kullanıcıyla Türkçe konuş. Kod, tanımlayıcılar ve yorumlar İngilizce; a
 - Geliştirme: Windows 11, `C:\Users\X\Music\WYL`. Hedef: Kali Linux (sanal makine), Python 3.11+.
 - LLM: Windows ana makinede LM Studio (1234) / Ollama (11434) / vLLM (8000), OpenAI uyumlu `/v1`, model Qwen.
 - Kullanıcının Kali'si VirtualBox'ta (`kali-linux-2026.4`), ağı **köprü**; Windows'un yerel IP'si 2026-12-29'da
-  `192.168.1.6` idi (DHCP, değişebilir). LM Studio'da `qwen3.5-4b` ve `qwen3.5-9b` yüklü; ekran kartı 8 GB.
+  `192.168.1.6` idi (DHCP, değişebilir). LM Studio'da `qwen3.5-4b`, `qwen3.5-9b` ve
+  2026-12-30'dan beri kullanılan `huihui-qwen3.5-9b-abliterated` (kullanıcının isteği) var; ekran kartı 8 GB.
 - Windows'ta WSL dağıtımı yok: Linux'a özgü davranışlar (sudo, apt, Ctrl+C, venv) yalnızca Kali'de denenebilir.
 - Bağımlılıklar yalnızca `rich`, `questionary` (ve getirdiği `prompt_toolkit`), `httpx`. Yenisini eklemeden önce sor.
 
