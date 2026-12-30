@@ -45,14 +45,10 @@ Paket yalnızca ev ağına, şifresiz (http) verilir; güvenmediğin bir ağda k
 
 ### Windows açık değilken: GitHub'dan kur
 
-Depo gizli olduğu için Kali'de bir kez GitHub'a giriş yapman gerekir:
+Depo herkese açık, giriş gerekmez:
 
 ```bash
-sudo apt install -y gh git && gh auth login
-```
-
-```bash
-gh repo clone tensorburger/WYL ~/WYL && bash ~/WYL/install.sh
+git clone https://github.com/tensorburger/WYL.git ~/WYL && bash ~/WYL/install.sh
 ```
 
 Yeni sürüm için: `cd ~/WYL && git pull && bash install.sh`. AI adresi yanlışsa `wyl host <ip:port>` ile düzelt.

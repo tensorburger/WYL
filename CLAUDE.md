@@ -110,5 +110,5 @@ Her oturum sonunda güncelle.
 - [ ] 7. Gerçek Kali üzerinde kurulum ve uçtan uca deneme (**sıradaki**): `curl … | bash`, `wyl install` (apt/sudo),
       uzun bir taramada Ctrl+C, `sudo` isteyen AI komutu, köprü ağından LM Studio bağlantısı,
       `wyl discover`, `wyl update`, `wyl tool audit`; `wyl-ai`: iş sürerken soru, `/skip`, `sudo` parolası, yardım okuma
-- Depo: `github.com/tensorburger/WYL` (**gizli**; kullanıcı istemeden herkese açma). Kali'de `gh auth login` ister.
+- Depo: `github.com/tensorburger/WYL` (2026-12-30'da kullanıcının isteğiyle **herkese açık**). Parola, anahtar, kişisel bilgi gönderme.
 - WYL'in kendisini güncelleyen bir komut yok: aynı `curl` komutu yeniden çalıştırılır (`share.py` açıkken).
