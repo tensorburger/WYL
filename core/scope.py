@@ -1,4 +1,4 @@
-"""Decides which commands WYL AI may run without asking.
+"""Decides which commands WYL may run without asking.
 
 A command runs unasked only if it is read-only AND every address in it was named
 by the user. Whatever a tool's output or the model brings up is not in scope, so
@@ -44,9 +44,10 @@ class Scope:
     def learn(self, text: str) -> None:
         """Add every address in something the user wrote or approved."""
         for match in _IN_TEXT.finditer(text):
-            self._add(match[0])
+            self.add(match[0])
 
-    def _add(self, target: str) -> None:
+    def add(self, target: str) -> None:
+        """Add one address, network or machine name."""
         networks = _networks(target)
         if networks:
             self.networks += networks
@@ -96,17 +97,21 @@ def _target_in(token: str) -> str | None:
     return text if re.fullmatch(r"[\d*-]+(?:[.,][\d*,-]+)*\.[\d*,.-]+", text) else None
 
 
-def own_networks() -> str:
-    """The networks this machine is in, such as '192.168.1.40/24 (eth0)', for the AI's prompt."""
+def local_addresses() -> list[tuple[str, str]]:
+    """The networks this machine is in, such as ('eth0', '192.168.1.40/24')."""
     try:
         output = subprocess.run(
             ["ip", "-o", "-4", "addr", "show", "scope", "global"], capture_output=True, text=True
         ).stdout
     except OSError:
-        return "unknown"
+        return []
     # 2: eth0    inet 192.168.1.40/24 brd 192.168.1.255 scope global dynamic eth0 ...
-    found = re.findall(r"^\d+:\s+(\S+)\s+inet\s+(\S+)", output, re.MULTILINE)
-    return ", ".join(f"{address} ({name})" for name, address in found) or "unknown"
+    return re.findall(r"^\d+:\s+(\S+)\s+inet\s+(\S+)", output, re.MULTILINE)
+
+
+def own_networks() -> str:
+    """The same as text for the AI's prompt."""
+    return ", ".join(f"{address} ({name})" for name, address in local_addresses()) or "unknown"
 
 
 def runs_unasked(command: str, scope: Scope) -> bool:

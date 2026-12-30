@@ -20,10 +20,10 @@ def test_bundle_is_complete_and_clean(monkeypatch, tmp_path):
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
         members = {m.name: m for m in archive}
         saved = json.load(archive.extractfile("config.json"))
-        for name in ("install.sh", "bin/wyl", "bin/wyl-ai"):
+        for name in ("install.sh", "bin/wyl"):
             assert members[name].mode == 0o755
             assert b"\r" not in archive.extractfile(name).read()
-    assert {"main.py", "wyl_ai.py", "core/agent.py", "tools/ports.py", "locales/tr.json"} <= set(members)
+    assert {"main.py", "wyl_app.py", "core/agent.py", "tools/ports.py", "locales/tr.json"} <= set(members)
     assert not any(part in name for name in members for part in ("tests", "CLAUDE", "__pycache__", ".."))
     assert saved["llm"]["host"] == "192.168.1.6" and saved["llm"]["api_key"] == ""
 

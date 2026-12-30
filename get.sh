@@ -24,6 +24,7 @@ main() {
     mkdir -p "$target"
     # Old program files must not linger. ":?" stops the script if the variable were ever empty.
     rm -rf -- "${target:?}/core" "${target:?}/locales" "${target:?}/bin"
+    rm -f -- "${target:?}/wyl_ai.py"
     if [[ -f "$target/config.json" ]]; then
         rm -f -- "$download/new/config.json"
     fi

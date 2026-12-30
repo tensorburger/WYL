@@ -22,7 +22,7 @@ from core.i18n import I18n, UnknownLanguage
 
 ROOT = Path(__file__).resolve().parent
 PORT = 8765
-FILES = ("main.py", "wyl_ai.py", "requirements.txt", "install.sh", "README.md")
+FILES = ("main.py", "wyl_app.py", "requirements.txt", "install.sh", "README.md")
 FOLDERS = {"core": "*.py", "tools": "*.py", "locales": "*.json", "bin": "*"}
 HOST_HEADER = re.compile(r"[A-Za-z0-9.-]{1,253}(?::\d{1,5})?")
 

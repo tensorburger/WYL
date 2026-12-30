@@ -11,6 +11,7 @@ CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.json"
 
 DEFAULTS: dict[str, Any] = {
     "language": "en",
+    "setup_done": False,  # Whether the user has chosen a language
     "llm": {
         "host": "192.168.56.1",
         "port": 1234,
@@ -54,8 +55,9 @@ class Config:
             return
 
         bad: list[str] = []
-        if "language" in raw:
-            self._take(raw, self.data, "language", "", bad)
+        for key in ("language", "setup_done"):
+            if key in raw:
+                self._take(raw, self.data, key, "", bad)
         for section in ("llm", "agent", "update"):
             values = raw.get(section, {})
             if not isinstance(values, dict):

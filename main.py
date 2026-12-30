@@ -1,4 +1,7 @@
-"""WYL (Workflow Your Lab): entry point, banner and interactive shell."""
+"""WYL (Workflow Your Lab): entry point and the commands behind "wyl <command>".
+
+"wyl" alone opens the screen in wyl_app.py.
+"""
 
 from __future__ import annotations
 
@@ -7,8 +10,6 @@ import shlex
 import sys
 from dataclasses import dataclass
 
-from prompt_toolkit import PromptSession
-from prompt_toolkit.formatted_text import FormattedText
 from rich.console import Console, Group
 from rich.markdown import Markdown
 from rich.panel import Panel
@@ -28,7 +29,7 @@ from core.updater import Updater, is_due
 
 VERSION = "1.0.0"
 
-SIMPLE_COMMANDS = {"help", "status", "clear", "install", "update", "tool", "discover", "exit"}
+SIMPLE_COMMANDS = {"help", "status", "install", "update", "tool", "discover", "exit"}
 ALIASES = {"quit": "exit", "?": "help", "tools": "tool"}
 
 
@@ -118,7 +119,6 @@ class App:
             *count,
         )
         self.console.print(Panel(body, border_style="bright_cyan", padding=(1, 3), expand=False))
-        self.say("banner.hint")
         self.say("banner.legal", style="dim")
         if self.config.load_error:
             self.say("config.invalid", style="yellow", error=self.config.load_error)
@@ -127,19 +127,16 @@ class App:
         t = self.i18n.t
         available = ", ".join(self.i18n.available())
         rows = [
+            ("wyl", t("help.app")),
             ("wyl install", t("help.install")),
             ("wyl discover [...]", t("help.discover")),
             ("wyl update", t("help.update")),
             ("wyl update auto on|off", t("help.update_auto")),
             ("wyl tool", t("help.tool")),
             ("wyl language.<...>", t("help.language", available=available)),
-            ("wyl ai", t("help.ai_app")),
             ("wyl ai <...>", t("help.ai")),
-            (t("help.natural"), t("help.natural_desc")),
             ("wyl host <ip:port>", t("help.host")),
             ("wyl status", t("help.status")),
-            ("clear", t("help.clear")),
-            ("exit", t("help.exit")),
         ]
         table = Table(title=t("help.title"), border_style="cyan")
         table.add_column(t("help.command"), style="bold cyan", no_wrap=True)
@@ -173,9 +170,6 @@ class App:
             case "status":
                 self.check_ai()
                 self.console.print(self._ai_status)
-            case "clear":
-                self.console.clear()
-                self.show_banner()
             case "install":
                 self.install()
             case "discover":
@@ -204,6 +198,7 @@ class App:
     def set_language(self, name: str) -> None:
         try:
             self.config.data["language"] = self.i18n.set_language(name)
+            self.config.data["setup_done"] = True
         except UnknownLanguage:
             available = ", ".join(self.i18n.available())
             self.say("language.unknown", style="red", name=name or "?", available=available)
@@ -307,7 +302,7 @@ class App:
         self._save_config()
 
     def auto_update(self) -> None:
-        """Runs when the shell opens. A failed update is tried again next time."""
+        """Runs before the screen opens. A failed update is tried again next time."""
         settings = self.config.update
         if not settings["auto"] or find_program("apt-get") is None:
             return
@@ -363,9 +358,7 @@ class App:
 
     def ask_ai(self, request: str) -> None:
         if not request:
-            from wyl_ai import ChatApp  # Only needed here; the shell starts faster without it.
-
-            ChatApp(self.config).run()
+            open_screen(self)
             return
         t = self.i18n.t
         self.found_tools()  # Tells the planner what is installed.
@@ -430,30 +423,17 @@ class App:
             Panel(body, title=Text(title), title_align="left", border_style="cyan", padding=(0, 1))
         )
 
-    # --- main loop --------------------------------------------------------
 
-    def run_shell(self) -> None:
-        self.show_banner()
-        self.auto_update()
-        session: PromptSession[str] = PromptSession()
-        prompt = FormattedText([("bold ansicyan", "wyl"), ("ansimagenta", " > ")])
-        while True:
-            try:
-                command = parse(session.prompt(prompt))
-            except KeyboardInterrupt:
-                continue
-            except EOFError:
-                break
-            if command is None:
-                continue
-            if command.name == "exit":
-                break
-            try:
-                self.dispatch(command)
-            except KeyboardInterrupt:
-                self.console.print()
-                self.say("common.cancelled", style="dim")
-        self.say("common.bye", style="cyan")
+def open_screen(app: App) -> None:
+    from wyl_app import WylApp  # Only needed here; the other commands start faster without it.
+
+    def shell(line: str) -> None:
+        command = parse(f"wyl {line}")
+        if command is not None and command.name not in ("exit", "ai"):
+            App(app.config).dispatch(command)
+
+    app.auto_update()
+    WylApp(app.config, shell).run()
 
 
 def main() -> None:
@@ -462,7 +442,7 @@ def main() -> None:
         sys.stdout.reconfigure(errors="replace")
     app = App()
     if len(sys.argv) == 1:
-        app.run_shell()
+        open_screen(app)
         return
     command = parse("wyl " + " ".join(sys.argv[1:]))
     if command is not None and command.name != "exit":

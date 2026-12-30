@@ -17,8 +17,9 @@ def step(action, command="", message="m", learned=""):
 
 
 class FakeUI:
-    def __init__(self, answers=(), approvals=(), root=True):
+    def __init__(self, answers=(), approvals=(), root=True, agreed=True):
         self.answers, self.approvals, self.root = list(answers), list(approvals), root
+        self.agreed = agreed
         self.events = []
 
     def progress(self, text):
@@ -34,6 +35,10 @@ class FakeUI:
     def approve(self, default):
         self.default = default
         return self.approvals.pop(0)
+
+    def consent(self):
+        self.events.append(("consent", ""))
+        return self.agreed
 
     def ask(self, question):
         self.events.append(("ask", question))
@@ -265,5 +270,58 @@ def test_second_task_remembers_the_first(make):
     agent = make([step("finish", message="First result"), step("finish")])
     go(agent, "first job")
     go(agent, "second job")
-    assert "Earlier task: first job" in state(agent, 1) and "First result" in state(agent, 1)
-    assert "# WYL AI" in agent.as_markdown()
+    earlier, current = state(agent, 1).split("Current task: ")
+    assert "first job: First result" in earlier and current.startswith("second job")
+    assert "What happened so far" not in current  # The old report must not look like news.
+    assert "# WYL\n" in agent.as_markdown()
+
+
+def test_a_later_task_may_repeat_a_command(make):
+    agent = make([step("run", "nmap 10.0.0.1"), step("finish")] * 2)
+    agent.unasked = True
+    assert (go(agent) + go(agent)).count(("done", "nmap 10.0.0.1")) >= 2
+
+
+@pytest.mark.parametrize("agreed,kind", [(True, "unasked"), (False, "suggest")])
+def test_consent_is_asked_once_and_only_when_it_matters(make, agreed, kind):
+    replies = [step("run", "nmap 8.8.8.8"), step("run", "nmap 10.0.0.1"), step("run", "whatweb 10.0.0.1")]
+    agent = make([*replies, step("finish")], approvals=[False, True, True], agreed=agreed)
+    events = go(agent)
+    assert events.count(("consent", "")) == 1
+    assert events.index(("suggest", "nmap 8.8.8.8")) < events.index(("consent", ""))
+    assert (kind, "whatweb 10.0.0.1") in events
+
+
+def act(agent, command, trusted=True):
+    agent.scope.learn("10.0.0.1")
+    agent.run_action("Find ports", command, trusted, threading.Event())
+    return agent.ui.events
+
+
+def test_action_runs_and_is_explained(make):
+    agent = make(["Port 80 is open"])
+    assert act(agent, "nmap 10.0.0.1") == [
+        ("unasked", "nmap 10.0.0.1"), ("done", "nmap 10.0.0.1"), ("report", "Port 80 is open")
+    ]
+    assert "Exit code: 0" in state(agent, 0) and "some output" in state(agent, 0)
+    assert agent.unasked is None  # Picking one action is no consent for others.
+
+
+@pytest.mark.parametrize(
+    "command,trusted",
+    [
+        ("nmap 10.0.0.1", False),  # Written by the AI
+        ("nmap 8.8.8.8", True),
+        ("nmap --script=vuln 10.0.0.1", True),
+        ("sudo arp-scan --localnet", True),
+        ("sqlmap -u http://10.0.0.1 --batch", True),
+    ],
+)
+def test_action_still_needs_approval(make, command, trusted):
+    agent = make([], approvals=[False])
+    assert act(agent, command, trusted) == [("suggest", command)]
+
+
+def test_impossible_action_says_why(make):
+    assert "not installed" in act(make([]), "ghost 10.0.0.1")[0][1]
+    assert act(make([]), "rm -rf /")[0][0] == "report"

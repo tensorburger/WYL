@@ -130,7 +130,7 @@ def discover(
         home = Path.home()
         user_dirs = [home / "go" / "bin", home / ".local" / "bin", Path("/usr/local/bin")]
     for name in _user_programs(user_dirs):
-        if name not in known and name not in tools and name != "wyl":
+        if name not in known and name not in tools and name.lower() not in ("wyl", "wyl-ai"):
             tools[name] = FoundTool(name, commands=[name], groups={OTHER})
     return sorted(tools.values(), key=lambda tool: tool.name.lower())
 

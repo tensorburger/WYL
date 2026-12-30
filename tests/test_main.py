@@ -1,12 +1,10 @@
 import io
 
 import pytest
-from prompt_toolkit.application import create_app_session
-from prompt_toolkit.input import create_pipe_input
-from prompt_toolkit.output import DummyOutput
 from rich.console import Console
 
 import main
+import wyl_app
 from core import checker
 from core.ai_bridge import BridgeError, Plan, parse_address
 from core.config import Config
@@ -197,11 +195,33 @@ def test_unwritable_config_is_reported(app, monkeypatch):
     assert "read-only" in app.console.file.getvalue()
 
 
-def test_shell_session(app):
-    app.bridge = FakeBridge("")
-    with create_pipe_input() as pipe, create_app_session(input=pipe, output=DummyOutput()):
-        pipe.send_text("\rhelp\rwyl language.turkish\rwyl nonsense\rexit\r")
-        app.run_shell()
-    shown = app.console.file.getvalue()
-    for text in ("Commands", "Dil Türkçe olarak ayarlandı.", "Bilinmeyen komut: nonsense", "Görüşürüz!"):
-        assert text in shown
+@pytest.fixture
+def screens(app, monkeypatch):
+    """Every screen that was opened, as [config, shell]."""
+    opened = []
+
+    class FakeScreen:
+        def __init__(self, *args):
+            opened.append(args)
+
+        def run(self):
+            pass
+
+    monkeypatch.setattr(wyl_app, "WylApp", FakeScreen)
+    monkeypatch.setattr(app, "auto_update", lambda: opened.append("update"))
+    return opened
+
+
+def test_wyl_alone_opens_the_screen(app, screens):
+    main.open_screen(app)
+    app.dispatch(Command("ai"))
+    assert screens[0] == screens[2] == "update"
+    assert screens[1][0] is screens[3][0] is app.config
+
+
+def test_command_typed_on_the_screen(app, screens, capsys):
+    main.open_screen(app)
+    shell = screens[1][1]
+    shell("tool")
+    shell("ai")  # Must not open a screen inside the screen.
+    assert "wyl tool audit" in capsys.readouterr().out and len(screens) == 2

@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Installs WYL and WYL AI: creates .venv next to this script and links both commands
-# into /usr/local/bin.
+# Installs WYL: creates .venv next to this script and links the command, so that
+# wyl, WYL, /wyl and /WYL all open it.
 # Usage: bash install.sh    (as your normal user; sudo is requested when needed)
 set -euo pipefail
 
 root="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)"
-bin_dir="/usr/local/bin"
-commands=(wyl wyl-ai)
+# WYL_LINK_ROOT is only set by tests.
+link_root="${WYL_LINK_ROOT:-}"
+bin_dir="$link_root/usr/local/bin"
+links=("$bin_dir/wyl" "$bin_dir/WYL" "$link_root/wyl" "$link_root/WYL")
 
 info() { printf '\033[1;36m[WYL]\033[0m %s\n' "$*"; }
 fail() { printf '\033[1;31m[WYL]\033[0m %s\n' "$*" >&2; exit 1; }
@@ -26,11 +28,10 @@ command -v python3 >/dev/null || fail "python3 was not found. Run: sudo apt inst
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' \
     || fail "Python 3.11 or newer is required (found: $(python3 -V))."
 
-for name in "${commands[@]}"; do
-    target="$bin_dir/$name"
-    # A link left behind by another copy of WYL may be replaced; anything else may not.
-    if [[ -e "$target" || -L "$target" ]] \
-        && ! [[ -L "$target" && "$(readlink -- "$target")" == */bin/"$name" ]]; then
+# A link left behind by another copy of WYL may be replaced; anything else may not.
+is_ours() { [[ -L "$1" && "$(readlink -- "$1")" == */bin/"$2" ]]; }
+for target in "${links[@]}"; do
+    if [[ -e "$target" || -L "$target" ]] && ! is_ours "$target" wyl; then
         fail "$target already exists and does not belong to WYL. Move it away first."
     fi
 done
@@ -53,24 +54,30 @@ python3 -m venv "$root/.venv"
 info "Installing Python packages..."
 "$root/.venv/bin/python" -m pip install --quiet --disable-pip-version-check -r "$root/requirements.txt"
 
-info "Linking the commands into $bin_dir..."
+info "Linking the command..."
+chmod +x "$root/bin/wyl"
 as_root mkdir -p "$bin_dir"
-for name in "${commands[@]}"; do
-    chmod +x "$root/bin/$name"
-    as_root ln -sfn -- "$root/bin/$name" "$bin_dir/$name"
+for target in "${links[@]}"; do
+    as_root ln -sfn -- "$root/bin/wyl" "$target"
 done
 
 menu="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 mkdir -p "$menu"
-cat >"$menu/wyl-ai.desktop" <<ENTRY
+cat >"$menu/wyl.desktop" <<ENTRY
 [Desktop Entry]
 Type=Application
-Name=WYL AI
-Comment=AI assistant for authorized security testing
-Exec=$bin_dir/wyl-ai
+Name=WYL
+Comment=Security tools that set themselves up
+Exec=$bin_dir/wyl
 Icon=utilities-terminal
 Terminal=true
 Categories=System;Security;
 ENTRY
 
-info "Done. Start 'wyl-ai' (the assistant) or 'wyl' (the classic shell)."
+# Earlier versions had a second program called WYL AI.
+if is_ours "$bin_dir/wyl-ai" wyl-ai; then
+    as_root rm -f -- "$bin_dir/wyl-ai"
+fi
+rm -f -- "$menu/wyl-ai.desktop"
+
+info "Done. Type  /WYL  (or wyl) to start."
