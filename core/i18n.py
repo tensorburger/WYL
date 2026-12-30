@@ -7,6 +7,7 @@ name and aliases, so adding a language only means adding a file.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -68,18 +69,37 @@ class I18n:
 
     def yes_no(self, answer: str) -> bool | None:
         """Read a yes or no in the active language or English; None if it is neither."""
-        answer = answer.strip().lower()
-        if answer in ("y", "yes", *self.words("confirm.yes")):
-            return True
-        if answer in ("n", "no", *self.words("confirm.no")):
+        said = _words(answer)
+        yes = _words("y yes ok", *self.words("confirm.yes"))
+        no = _words("n no", *self.words("confirm.no"))
+        # "Yes, do it already" counts, "yes but slower" does not: every word has to be known.
+        if "?" in answer or not said or not said <= yes | no | _words(*self.words("confirm.filler")):
+            return None
+        if said & no:
             return False
-        return None
+        return True if said & yes else None
+
+    def is_unknown(self, answer: str) -> bool:
+        """Whether an answer only says that the user does not know."""
+        said = _words(answer)
+        unknown = _words(*self.words("confirm.unknown"))
+        others = _words(*self.words("confirm.filler"), *self.words("confirm.no"))
+        return not said or (bool(said & unknown) and said <= unknown | others)
+
+    def is_question(self, text: str) -> bool:
+        """Whether something is clearly a question. False means: not clear."""
+        return "?" in text or bool(_words(text) & _words(*self.words("question.words")))
 
     def _lookup(self, key: str) -> Any:
         for code in (self.code, FALLBACK):
             if key in self._locales[code]:
                 return self._locales[code][key]
         return key
+
+
+def _words(*texts: str) -> set[str]:
+    # "ÇALIŞTIR".lower() has a dotted i, unlike "çalıştır".
+    return set(re.findall(r"\w+", _fold(" ".join(texts)).replace("ı", "i").replace("'", "")))
 
 
 def _fold(text: str) -> str:

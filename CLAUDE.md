@@ -89,6 +89,11 @@ Bu klasörün kendisi `wyl/` proje köküdür.
     Düzeltme programı değiştiremez ve daha müdahaleci seçenek ekleyemez (`adds_risk`).
 14. Küçük modelin sağduyusuna güvenme, kuralı koda koy: soru hakkı (3; "bilmiyorum"dan sonra 0), adım sınırı,
     tekrar eden komutun reddi, kendi araçlarımızın yanlış kullanımı (`scope.misuse`), yazılamayan rapor yerine öğrenilenler. Eski adımların çıktısı yerine `learned` özeti gider.
+    İş başlayıp bir komut çalıştıktan sonra model soru soramaz.
+    **Laf değil iş:** model asla "sonraki adımda yaparım" dememeli (kullanıcı 2026-12-30'da çok kızdı). "yap/tamam/devam et"
+    onayda evet, rapordan sonra son öneriyi uygulama emridir (ilk adımda `finish` yasak). İş sürerken gelen emir öncekini
+    bırakıp hemen başlar (`WylApp.obey`), soru işi durdurmaz; ayrımı `Agent.chat(question=False)` yapar.
+    Kelimeler `locales` `confirm.*` / `question.words` listelerinde.
 15. AI'ın yazdığı işler gösterilmeden `usable()`dan geçer: tek düz komut, aracın kendi programı, yardımda olan
     seçenekler, bilinen boşluklar. Önbellek (`~/.cache/wyl/actions.json`) okunurken de aynı denetim yapılır.
     Boşluklara giren değerler `fill()` içinde tırnaklanır; `-` ile başlayan değer kabul edilmez.

@@ -40,9 +40,9 @@ class FakeAgent:
     def run_action(self, title, command, trusted, stop):
         self.actions.append((command, trusted))
 
-    def chat(self, question):
-        self.questions.append(question)
-        return "because"
+    def chat(self, text, question=True):
+        self.questions.append(text)
+        return None if not question and text.startswith("scan") else "because"
 
     def as_markdown(self):
         return "# saved"
@@ -216,6 +216,45 @@ def test_busy_text_is_a_question_and_idle_text_a_task(app, monkeypatch):
     wait_for(lambda: app.agent.questions[-1] == "how long will it take")
     app.start_action(Action("x", "nmap 10.0.0.1"))
     assert "still working" in shown(app) and app.agent.actions == []
+
+
+def test_plain_yes_approves(app, monkeypatch):
+    app.i18n.set_language("tr")
+    monkeypatch.setattr(app.agent, "run", lambda task, stop: app.agent.log.append(app.approve(False)))
+    for text in ("yap diyorum", "yapma"):
+        app.handle("task")
+        waiting(app, "approval")
+        app.handle(text)
+        wait_for(lambda: not app.busy)
+    assert app.agent.log == [True, False] and app.agent.questions == []
+
+
+@pytest.mark.parametrize("asking", [True, False])
+def test_new_instruction_is_done_at_once(app, monkeypatch, asking):
+    def run(task, stop):
+        app.agent.tasks.append(task)
+        if task == "first":
+            app.approve(True) if asking else stop.wait(10)
+            if stop.is_set():
+                raise Stopped
+
+    monkeypatch.setattr(app.agent, "run", run)
+    app.handle("first")
+    wait_for(lambda: app.agent.tasks == ["first"] and (app.pending or not asking))
+    app.handle("why is that")
+    wait_for(lambda: "because" in shown(app))
+    assert app.busy  # A question does not disturb the work.
+    app.handle("scan port 80 instead")
+    wait_for(lambda: app.agent.tasks == ["first", "scan port 80 instead"])
+    wait_for(lambda: not app.busy)
+
+
+def test_do_it_while_it_is_being_done(app, monkeypatch):
+    monkeypatch.setattr(app.agent, "run", lambda task, stop: stop.wait(10))
+    app.handle("task")
+    app.progress("Reading the help")
+    app.handle("do it")
+    assert "Already on it: Reading the help" in shown(app) and app.agent.questions == [] and app.busy
 
 
 # --- tools ----------------------------------------------------------------

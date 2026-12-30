@@ -48,8 +48,11 @@
   "install.failed": "Nicht installiert: {tools}",
   "confirm.default_yes": "[J/n]",
   "confirm.default_no": "[j/N]",
-  "confirm.yes": ["j", "ja"],
-  "confirm.no": ["n", "nein"],
+  "confirm.yes": ["j", "ja", "ok", "okay", "mach", "mache", "tu", "los", "starte", "weiter", "gerne", "sicher"],
+  "confirm.no": ["n", "nein", "nicht", "stopp", "stop", "abbrechen", "halt", "keine"],
+  "confirm.filler": ["es", "das", "bitte", "jetzt", "einfach", "doch", "schon", "dann", "mal", "endlich", "ich", "du"],
+  "confirm.unknown": ["weiß", "weiss", "ahnung", "egal"],
+  "question.words": ["was", "warum", "wieso", "wie", "wer", "welche", "welcher", "welches", "wo", "wann", "wohin", "ist", "sind"],
   "common.cancelled": "Abgebrochen.",
   "common.bye": "Auf Wiedersehen!",
   "ai.thinking": "Denkt nach...",
@@ -322,5 +325,8 @@
   "update.wyl_current": "WYL ist aktuell.",
   "update.wyl_done": "WYL wurde aktualisiert und startet neu.",
   "update.wyl_failed": "WYL konnte nicht aktualisiert werden; siehe Meldungen oben.",
-  "update.wyl_no_git": "Dieses WYL kam nicht von GitHub. Bitte den Installationsbefehl erneut ausführen."
+  "update.wyl_no_git": "Dieses WYL kam nicht von GitHub. Bitte den Installationsbefehl erneut ausführen.",
+  "agent.now": "Wird sofort gemacht. Die vorige Arbeit wurde beendet.",
+  "agent.doing": "Bin schon dabei: {what}",
+  "agent.reading": "Wird gelesen..."
 }

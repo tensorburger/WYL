@@ -325,22 +325,36 @@ class WylApp:
             # Typed while the previous task was still coming to its end.
             task, self.next_task = self.next_task, ""
             self.stop = threading.Event()
-            work = (lambda: self.agent.run(task, self.stop)) if task else None
+            work = (lambda: self.agent.run(task, self.stop)) if task and not self._closing.is_set() else None
         self.refresh()
 
-    def chat(self, question: str) -> threading.Thread:
+    def chat(self, said: str, question: bool = True) -> threading.Thread:
+        """Answer without disturbing the work; if it turns out to be an instruction, obey it."""
+
         def answer() -> None:
             try:
-                text = self.agent.chat(question)
+                text = self.agent.chat(said, question)
             except BridgeError as exc:
                 self.say(exc.key, style="red", **exc.values)
             else:
-                self._panel("ai.answer_title", Markdown(text), style="blue")
+                if text is None:
+                    self.obey(said)
+                else:
+                    self._panel("ai.answer_title", Markdown(text), style="blue")
 
-        self.say("agent.answering", style="dim")
+        self.say("agent.answering" if question else "agent.reading", style="dim")
         thread = threading.Thread(target=answer, daemon=True)
         thread.start()
         return thread
+
+    def obey(self, task: str) -> None:
+        """Do something now. The newest instruction wins over whatever is going on."""
+        if self.busy:
+            self.say("agent.now", style="green")
+            self.next_task = task  # The worker starts it as soon as it has let go.
+            self.stop_work()
+        else:
+            self.start(task)
 
     # --- running an action from the list ----------------------------------
 
@@ -712,7 +726,7 @@ class WylApp:
         if pending is not None and pending.kind == "approval":
             approved = self.i18n.yes_no(line)
             if approved is None:
-                self.chat(line.lstrip("? "))
+                self.chat(line.lstrip("? "), question=self.i18n.is_question(line))
             else:
                 self._answer(pending, approved=approved)
         elif pending is not None:
@@ -725,8 +739,11 @@ class WylApp:
         elif self.busy and self.stop.is_set():
             self.next_task = line
             self.say("agent.queued", style="dim")
+        elif self.busy and self.i18n.yes_no(line):
+            job = self.agent.job
+            self.say("agent.doing", style="green", what=visible(job.command) if job else self._status)
         elif self.busy:
-            self.chat(line)
+            self.chat(line, question=self.i18n.is_question(line))
         elif self.pages[-1].context:
             self.start(f"{line}\n(The user has the tool {self.pages[-1].context} open.)")
         else:

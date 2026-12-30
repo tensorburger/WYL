@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -67,7 +68,8 @@ class OwnTool:
 def describe_tools(tools: dict[str, OwnTool]) -> list[str]:
     """One line per tool, for the AI's prompt."""
     return [
-        f"wyl tool {tool.name} {tool.usage}".rstrip() + f": {tool.description}"
+        # Small models copy the brackets that mark something as optional.
+        f"wyl tool {tool.name} {re.sub(r'[][]', '', tool.usage)}".rstrip() + f": {tool.description}"
         for tool in tools.values()
     ]
 

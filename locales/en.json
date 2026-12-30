@@ -49,8 +49,11 @@
   "install.failed": "Could not be installed: {tools}",
   "confirm.default_yes": "[Y/n]",
   "confirm.default_no": "[y/N]",
-  "confirm.yes": ["y", "yes"],
-  "confirm.no": ["n", "no"],
+  "confirm.yes": ["y", "yes", "ok", "okay", "sure", "do", "run", "go", "start", "proceed", "continue"],
+  "confirm.no": ["n", "no", "dont", "not", "stop", "cancel", "never"],
+  "confirm.filler": ["it", "that", "this", "please", "now", "just", "on", "ahead", "already", "then", "i", "said", "well"],
+  "confirm.unknown": ["know", "idk", "idea", "unsure", "unknown"],
+  "question.words": ["what", "why", "how", "who", "which", "where", "when", "whose", "does", "did", "is", "are", "will", "would"],
   "common.cancelled": "Cancelled.",
   "common.bye": "Goodbye!",
   "ai.thinking": "Thinking...",
@@ -323,5 +326,8 @@
   "update.wyl_current": "WYL is up to date.",
   "update.wyl_done": "WYL was updated and starts again.",
   "update.wyl_failed": "WYL could not be updated; see the messages above.",
-  "update.wyl_no_git": "This copy of WYL did not come from GitHub. Run the command again that you installed it with."
+  "update.wyl_no_git": "This copy of WYL did not come from GitHub. Run the command again that you installed it with.",
+  "agent.now": "Doing it now. The previous work was ended.",
+  "agent.doing": "Already on it: {what}",
+  "agent.reading": "Reading..."
 }

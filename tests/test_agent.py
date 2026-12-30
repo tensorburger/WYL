@@ -257,13 +257,36 @@ def test_stop(make):
 
 
 def test_chat_sees_the_running_command_and_reaches_the_next_step(make):
-    agent = make(["It is at 42%.", step("finish")])
-    agent.job = FakeJob("nmap -p- 10.0.0.1", 0, 0)
-    assert agent.chat("How far is it?") == "It is at 42%."
-    asked = state(agent, 0)
-    assert "nmap -p- 10.0.0.1" in asked and "42% done" in asked and "7 seconds" in asked
+    agent = make([step("run", "nmap -p- 10.0.0.1"), "It is at 42%.", step("finish"), step("finish")])
+    agent.unasked = True
+    answers = []
+
+    class TalkingJob(FakeJob):
+        def run(self):
+            answers.append(agent.chat("How far is it?"))
+            return super().run()
+
+    agent._make_job = TalkingJob
     go(agent)
-    assert "The user said in between: How far is it?" in state(agent, 1)
+    assert answers == ["It is at 42%."]
+    asked = state(agent, 1)
+    assert "nmap -p- 10.0.0.1" in asked and "42% done" in asked and "7 seconds" in asked
+    assert "The user said in between: How far is it?" in state(agent, 2)
+    go(agent, "next task")
+    assert "in between" not in state(agent, 3)
+
+
+def test_no_questions_once_the_work_has_begun(make):
+    agent = make([step("run", "nmap 10.0.0.1"), step("finish")])
+    agent.unasked = True
+    go(agent)
+    assert "ask" in allowed(agent, 0) and allowed(agent, 1) == ["run", "finish"]
+
+
+def test_i_do_not_know_ends_the_questions(make):
+    agent = make([step("ask"), step("finish")], answers=["I don't know"])
+    go(agent)
+    assert "ask" not in allowed(agent, 1) and "Find it out yourself" in state(agent, 1)
 
 
 def test_second_task_remembers_the_first(make):
@@ -325,3 +348,38 @@ def test_action_still_needs_approval(make, command, trusted):
 def test_impossible_action_says_why(make):
     assert "not installed" in act(make([]), "ghost 10.0.0.1")[0][1]
     assert act(make([]), "rm -rf /")[0][0] == "report"
+
+
+def test_do_it_carries_out_the_proposal(make):
+    replies = [step("finish", message="I propose scanning 6.6.6.6"), step("run", "nmap 6.6.6.6"), step("finish")]
+    agent = make(replies, approvals=[False])
+    agent.unasked = True
+    go(agent)
+    events = go(agent, "do it")
+    assert "<proposal>\nI propose scanning 6.6.6.6" in state(agent, 1)
+    assert allowed(agent, 1) == ["run", "ask"]  # Talking is not enough.
+    assert "finish" in allowed(agent, 2)
+    assert ("suggest", "nmap 6.6.6.6") in events  # A target the model named still needs approval.
+
+
+def test_do_it_without_a_proposal_is_a_normal_task(make):
+    agent = make([step("finish")])
+    go(agent, "do it")
+    assert "finish" in allowed(agent, 0) and "<proposal>" not in state(agent, 0)
+
+
+@pytest.mark.parametrize(
+    "reply,expected",
+    [
+        ('{"kind": "question", "answer": "Soon"}', "Soon"),
+        ('{"kind": "remark", "answer": "Noted"}', "Noted"),
+        ('{"kind": "instruction", "answer": ""}', None),
+        ('{"kind": "question", "answer": ""}', None),
+        ("I will consider it in the next step", None),
+    ],
+)
+def test_instructions_are_told_from_questions(make, reply, expected):
+    agent = make([reply])
+    assert agent.chat("scan port 80 too", question=False) == expected
+    assert agent._remarks == (["scan port 80 too"] if expected else [])
+    assert "next step" not in agent.prompts[0]["messages"][0]["content"]

@@ -58,3 +58,44 @@ def test_bad_config_falls_back_to_defaults(tmp_path, text):
     config = Config(path)
     assert config.load_error
     assert config.data == DEFAULTS
+
+
+@pytest.mark.parametrize(
+    "language,text,expected",
+    [
+        ("tr", "yap", True),
+        ("tr", "Yap diyorum!", True),
+        ("tr", "ÇALIŞTIR", True),
+        ("tr", "devam et", True),
+        ("tr", "yes", True),
+        ("tr", "yapma", False),
+        ("tr", "tamam yapma", False),
+        ("tr", "İptal", False),
+        ("tr", "yap ama yavaş", None),
+        ("tr", "olur mu?", None),
+        ("tr", "diyorum", None),
+        ("tr", "", None),
+        ("en", "do it", True),
+        ("en", "don't do it", False),
+        ("en", "run nmap", None),
+        ("de", "ja mach das", True),
+        ("de", "bitte nicht", False),
+    ],
+)
+def test_yes_no_in_plain_words(language, text, expected):
+    assert I18n(language).yes_no(text) is expected
+
+
+@pytest.mark.parametrize("text,expected", [("ne yapıyor", True), ("bitti mi", True), ("80 portuna bak", False)])
+def test_clear_questions(text, expected):
+    assert I18n("tr").is_question(text) is expected
+
+
+@pytest.mark.parametrize(
+    "language,text,expected",
+    [("tr", "bilmiyorum", True), ("tr", "fikrim yok", True), ("tr", "sen bul", True), ("tr", "emin değilim", True),
+     ("tr", "hayır", False), ("tr", "10.0.0.1", False), ("tr", "kali", False), ("tr", "", True),
+     ("en", "I don't know", True), ("en", "no", False), ("de", "weiß ich nicht", True)],
+)
+def test_not_knowing(language, text, expected):
+    assert I18n(language).is_unknown(text) is expected

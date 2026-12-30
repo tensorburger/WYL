@@ -86,7 +86,7 @@ def test_planner_knows_the_tools(app):
     bridge = AIBridge({**app.config.llm, "model": "m"}, transport=httpx.MockTransport(handler))
     bridge.own_tools = app.bridge.own_tools
     bridge.plan("x", "English")
-    assert "wyl tool tls <host[:port]>: Check a TLS certificate" in seen[0]
+    assert "wyl tool tls <host:port>: Check a TLS certificate" in seen[0]
 
 
 # --- ports -----------------------------------------------------------------

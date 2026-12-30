@@ -49,8 +49,11 @@
   "install.failed": "Kurulamadı: {tools}",
   "confirm.default_yes": "[E/h]",
   "confirm.default_no": "[e/H]",
-  "confirm.yes": ["e", "evet"],
-  "confirm.no": ["h", "hayır", "hayir"],
+  "confirm.yes": ["e", "evet", "yap", "tamam", "olur", "çalıştır", "calistir", "başla", "basla", "başlat", "devam", "onayla", "onaylıyorum", "peki", "tabi", "tabii"],
+  "confirm.no": ["h", "hayır", "hayir", "yapma", "dur", "durdur", "iptal", "vazgeç", "vazgec", "istemiyorum", "çalıştırma", "olmaz", "gerek", "yok", "değilim"],
+  "confirm.filler": ["et", "ediyorum", "diyorum", "dedim", "sana", "hadi", "haydi", "lütfen", "lutfen", "işte", "iste", "artık", "artik", "onu", "bunu", "şunu", "sunu", "hemen", "şimdi", "simdi", "o", "zaman", "ya", "be", "da", "de", "bir", "an", "önce", "direkt", "sen", "ver", "etmez", "kendin"],
+  "confirm.unknown": ["bilmiyorum", "bilmem", "bilemiyorum", "bilmiyom", "fikrim", "emin", "fark", "farketmez", "bul", "seç", "karar"],
+  "question.words": ["ne", "neden", "niye", "niçin", "nasıl", "nasil", "kim", "hangi", "hangisi", "kaç", "kac", "nerede", "nereye", "nedir", "mi", "mı", "mu", "mü"],
   "common.cancelled": "İptal edildi.",
   "common.bye": "Görüşürüz!",
   "ai.thinking": "Düşünüyor...",
@@ -323,5 +326,8 @@
   "update.wyl_current": "WYL güncel.",
   "update.wyl_done": "WYL güncellendi, yeniden açılıyor.",
   "update.wyl_failed": "WYL güncellenemedi; yukarıdaki iletilere bakın.",
-  "update.wyl_no_git": "Bu WYL GitHub'dan kurulmamış. Kurarken kullandığınız komutu yeniden çalıştırın."
+  "update.wyl_no_git": "Bu WYL GitHub'dan kurulmamış. Kurarken kullandığınız komutu yeniden çalıştırın.",
+  "agent.now": "Tamam, hemen yapıyorum. Önceki işi bıraktım.",
+  "agent.doing": "Yapıyorum: {what}",
+  "agent.reading": "Okuyorum..."
 }

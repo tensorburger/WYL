@@ -97,7 +97,8 @@ WYL. Bir aracı açınca "Açık portları bul", "Gizli sayfaları bul" gibi haz
 
 ### İş sürerken
 
-Yazmaya devam edebilirsin; yazdığın soru sayılır, iş durmaz. WYL sana bir şey sorarsa ve bilmiyorsan Enter'a bas,
+Yazmaya devam edebilirsin. Soru sorarsan iş durmadan yanıtlar; yeni bir şey yapmasını istersen eldekini bırakıp
+hemen onu yapar. Rapordan sonra `yap` dersen önerdiğini uygular. WYL sana bir şey sorarsa ve bilmiyorsan Enter'a bas,
 kendisi bulmaya çalışır.
 
 | Tuş / komut | Ne yapar |
