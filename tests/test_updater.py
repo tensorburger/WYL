@@ -142,3 +142,42 @@ def test_auto_update_can_be_turned_off(app):
     assert app.runs == 0 and Config(app.config.path).update["auto"] is False
     app.dispatch(Command("update", ""))
     assert app.runs == 1
+
+
+@pytest.fixture
+def checkout(machine, monkeypatch, tmp_path):
+    (tmp_path / ".git").mkdir()
+    machine.paths["git"] = "/usr/bin/git"
+    monkeypatch.setattr(updater, "ROOT", tmp_path)
+
+    def build(*revisions):
+        replies = iter(revisions)
+        monkeypatch.setattr(Updater, "_revision", staticmethod(lambda: next(replies)))
+        return Updater(Console(file=io.StringIO()), I18n())
+
+    return build
+
+
+def programs(machine):
+    return [argv[0] for argv in machine.calls]
+
+
+def test_wyl_updates_itself(checkout, machine):
+    assert checkout("a", "b").update_wyl() is True
+    assert programs(machine) == ["git", "bash"] and "--ff-only" in machine.calls[0]
+
+
+def test_wyl_is_current(checkout, machine):
+    assert checkout("a", "a").update_wyl() is False
+    assert programs(machine) == ["git"]
+
+
+@pytest.mark.parametrize("fail", ["pull", "bash"])
+def test_failed_update_of_wyl_is_no_success(checkout, machine, fail):
+    machine.fail = fail
+    assert checkout("a", "b").update_wyl() is None
+
+
+def test_copy_without_git_is_left_alone(checkout, machine, tmp_path):
+    (tmp_path / ".git").rmdir()
+    assert checkout().update_wyl() is None and machine.calls == []

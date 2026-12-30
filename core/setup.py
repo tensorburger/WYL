@@ -108,6 +108,32 @@ class Action:
         return list(dict.fromkeys(BLANK.findall(self.command)))
 
 
+# Small models name a blank after the help's "<target-domain>" or fill in a path they remember.
+_SIMILAR = [
+    ("domain", "domain"), ("url", "url"), ("word", "wordlist"), ("dict", "wordlist"),
+    ("pass", "passwords"), ("user", "username"), ("interface", "interface"), ("iface", "interface"),
+    ("net", "network"), ("host", "host"), ("ip", "host"), ("address", "host"), ("target", "target"),
+    ("file", "file"),
+]
+
+
+def normalize(command: str) -> str:
+    """Turn blanks that are only spelled differently into the ones WYL can fill."""
+
+    def known(match: re.Match[str]) -> str:
+        name = match[1].lower()
+        if name in BLANKS:
+            return "{" + name + "}"
+        parts = re.split(r"[\W_]+", name)
+        for part, blank in _SIMILAR:
+            if any(word.startswith(part) for word in parts):
+                return "{" + blank + "}"
+        return match[0]
+
+    command = re.sub(r"\{([\w -]+)\}", known, command)
+    return re.sub(r"(?<=[\s=])/\S*(?:wordlist|words)\S*", "{wordlist}", command)
+
+
 def usable(command: str, commands: list[str], help_text: str) -> bool:
     """Whether a command written by the AI may become an action of a tool."""
     if not set(BLANK.findall(command)) <= BLANKS:
@@ -119,6 +145,8 @@ def usable(command: str, commands: list[str], help_text: str) -> bool:
     if assessment.risk is Risk.BLOCKED or len(assessment.segments) != 1:
         return False
     program, *args = assessment.segments[0]
+    if any(re.search(r"(?:^|=)[~/]|\d+(?:\.\d+){3}|example\.|://", arg) for arg in args):
+        return False  # An example value; it would run against something the user never named.
     return program in commands and not undocumented(args, help_text)
 
 
@@ -136,7 +164,11 @@ class ToolSetup:
         entry = saved.get(f"{language}/{name}")
         # A new version of the tool has a new help, and gets new actions.
         if not isinstance(entry, dict) or entry.get("help") != help_hash:
-            found = self.bridge.configure(name, commands, shorten(help_text, [], MAX_HELP_CHARS), language)
+            text = shorten(help_text, [], MAX_HELP_CHARS)
+            found = [
+                [title, normalize(command)]
+                for title, command in self.bridge.configure(name, commands, text, language)
+            ]
             entry = {"help": help_hash, "actions": found}
             if any(usable(command, commands, help_text) for _, command in found):
                 saved[f"{language}/{name}"] = entry

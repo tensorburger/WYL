@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 
 from core.executor import strip_control
+from core.scope import misuse
 
 STATUS_TIMEOUT = 2.0
 HISTORY_TURNS = 4
@@ -28,6 +29,8 @@ Rules:
 - Leave "command" empty when no command is needed (answer the question in "explanation") \
 or when something is missing, such as the target. Then ask for it. Never invent a target.
 - The command must finish on its own and must not open an interactive program or editor.
+- To find the devices on a network use "nmap -sn <network>"; to see what one device runs use \
+"nmap -sV <address>".
 - Prefer the least intrusive command that does the job. Do not add output files unless asked.
 - {privileges}
 - WYL has its own tools, run like any command. Use them when they fit or when the user names them:
@@ -63,6 +66,7 @@ Rules:
 - Give the two to four most useful things this tool does, the simplest first.
 - "title": the goal in {language}, at most six simple words, without the name of the tool.
 - "command": one complete command that starts with the program. Use only options from the help text.
+- Never write a path, an address or a name of your own; write a blank instead.
 - Write these blanks, with the braces, for everything that depends on the user or the system. WYL \
 fills them in: {{target}} an address, name or network; {{host}} one machine; {{url}} a web address; \
 {{domain}} a domain name; {{network}} a network such as 10.0.0.0/24; {{interface}} the network card; \
@@ -202,6 +206,10 @@ class AIBridge:
         messages.append({"role": "user", "content": request})
 
         plan = parse_plan(self.chat(messages, response_format=PLAN_SCHEMA))
+        if problem := misuse(plan.command):
+            messages.append({"role": "assistant", "content": json.dumps(plan.__dict__)})
+            messages.append({"role": "user", "content": f"That is wrong: {problem} Correct it."})
+            plan = parse_plan(self.chat(messages, response_format=PLAN_SCHEMA))
         self._remember(request, json.dumps(plan.__dict__, ensure_ascii=False))
         return plan
 

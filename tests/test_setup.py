@@ -143,3 +143,24 @@ def test_built_in_actions_are_complete():
         for blank in blanks:
             assert i18n.t(f"value.{blank}") != f"value.{blank}" and i18n.t(f"blank.{blank}")
         assert assess(fill(command, dict.fromkeys(blanks, "x"))).risk is not Risk.BLOCKED
+
+
+@pytest.mark.parametrize(
+    "command,expected",
+    [
+        ("dnsmap {target-domain}", "dnsmap {domain}"),
+        ("dnsmap {Target Domain} -w {word_list}", "dnsmap {domain} -w {wordlist}"),
+        ("dnsmap {domain} -w /usr/share/wordlists/dnsmap.txt", "dnsmap {domain} -w {wordlist}"),
+        ("dnsmap {ip_address}", "dnsmap {host}"),
+        ("dnsmap {secret}", "dnsmap {secret}"),
+        ("dnsmap {domain}", "dnsmap {domain}"),
+    ],
+)
+def test_blanks_spelled_differently(command, expected):
+    assert setup.normalize(command) == expected
+
+
+@pytest.mark.parametrize("value", ["/tmp/out", "8.8.8.8", "example.com", "http://a.lab", "~/x"])
+def test_values_invented_by_the_ai_are_refused(value):
+    assert not usable(f"dnsmap {value}", ["dnsmap"], HELP)
+    assert not usable(f"dnsmap {{domain}} -w {value}", ["dnsmap"], HELP)

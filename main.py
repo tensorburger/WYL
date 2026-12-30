@@ -6,9 +6,11 @@
 from __future__ import annotations
 
 import datetime
+import os
 import shlex
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 from rich.console import Console, Group
 from rich.markdown import Markdown
@@ -82,6 +84,7 @@ class App:
         self._found: list[FoundTool] | None = None
         self.checker = CommandChecker(self.bridge, self.i18n, self.found_tools)
         self._ai_status = Text()
+        self.renewed = False  # WYL itself was updated, so this process runs old code.
 
     # --- output -----------------------------------------------------------
 
@@ -131,6 +134,7 @@ class App:
             ("wyl install", t("help.install")),
             ("wyl discover [...]", t("help.discover")),
             ("wyl update", t("help.update")),
+            ("wyl update wyl", t("help.update_wyl")),
             ("wyl update auto on|off", t("help.update_auto")),
             ("wyl tool", t("help.tool")),
             ("wyl language.<...>", t("help.language", available=available)),
@@ -288,6 +292,8 @@ class App:
                 days=settings["interval_days"],
             )
             self._save_config()
+        elif argument == "wyl":
+            self.renewed = self.updater.update_wyl() is True
         elif argument:
             self.say("update.usage", style="red")
         else:
@@ -424,13 +430,22 @@ class App:
         )
 
 
+def restart() -> None:
+    """Replace this process by the new version."""
+    sys.stdout.flush()
+    os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve())])
+
+
 def open_screen(app: App) -> None:
     from wyl_app import WylApp  # Only needed here; the other commands start faster without it.
 
     def shell(line: str) -> None:
         command = parse(f"wyl {line}")
         if command is not None and command.name not in ("exit", "ai"):
-            App(app.config).dispatch(command)
+            runner = App(app.config)
+            runner.dispatch(command)
+            if runner.renewed:
+                restart()
 
     app.auto_update()
     WylApp(app.config, shell).run()

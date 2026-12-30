@@ -475,6 +475,7 @@ class WylApp:
             Item(t("page.target"), lambda: self.open(self._target_page()), detail=t("agent.help_target")),
             Item(t("page.install"), lambda: self._run_shell("install"), detail=t("help.install")),
             Item(t("page.update"), lambda: self._run_shell("update"), detail=t("help.update")),
+            Item(t("page.update_wyl"), self._update_wyl, detail=t("help.update_wyl")),
             Item(t("page.language"), lambda: self.open(self._language_page()), note=self.i18n.name),
             Item(t("page.help"), self._show_help),
             Item(t("page.exit"), self.leave),
@@ -698,6 +699,9 @@ class WylApp:
         first, _, rest = line.partition(" ")
         if first.lower() == "wyl" and pending is None:
             word, _, request = rest.strip().partition(" ")
+            if word.lower() == "update":
+                self._command("update", request.strip())
+                return
             if word.lower() != "ai":
                 self._run_shell(rest.strip() or "help")
                 return
@@ -763,6 +767,8 @@ class WylApp:
                 self._set_auto(argument)
             case "save":
                 self._save()
+            case "update" if argument == "wyl":
+                self._update_wyl()
             case "install" | "update":
                 self._run_shell(f"{name} {argument}".strip())
             case "host":
@@ -783,7 +789,7 @@ class WylApp:
         table.add_row("Ctrl+C", t("agent.help_skip"))
         table.add_row("F2", t("agent.help_target"))
         table.add_row("? ...", t("agent.help_question"))
-        usage = {"auto": " on|off", "host": " <ip:port>", "target": " <...>"}
+        usage = {"auto": " on|off", "host": " <ip:port>", "target": " <...>", "update": " [wyl]"}
         for name in COMMANDS:
             table.add_row("/" + name + usage.get(name, ""), t(f"agent.help_{name}"))
         table.add_row("Shift", t("keys.copy"))
@@ -902,6 +908,12 @@ class WylApp:
             self._look_again.set()
 
         self.on_terminal(run, pause=True)
+
+    def _update_wyl(self) -> None:
+        if self.busy:  # The new version replaces this process.
+            self.say("agent.busy", style="yellow")
+        else:
+            self._run_shell("update wyl")
 
     def leave(self) -> None:
         self._closing.set()

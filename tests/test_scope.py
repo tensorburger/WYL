@@ -1,7 +1,7 @@
 import pytest
 
 from core import scope as scope_module
-from core.scope import Scope, own_networks, runs_unasked
+from core.scope import Scope, misuse, own_networks, runs_unasked
 
 
 @pytest.fixture
@@ -113,3 +113,20 @@ def test_own_networks(monkeypatch):
 
     monkeypatch.setattr(scope_module.subprocess, "run", missing)
     assert own_networks() == "unknown"
+
+
+@pytest.mark.parametrize(
+    "command,wrong",
+    [
+        ("wyl tool ports 192.168.1.0/24", True),
+        ("wyl tool ports 192.168.1.1-50", True),
+        ("sudo wyl tool audit 192.168.1.0/24", True),
+        ("wyl tool ports 192.168.1.5 1-1024", False),
+        ("wyl tool headers https://site.lab/a", False),
+        ("wyl tool audit", False),
+        ("nmap -sn 192.168.1.0/24", False),
+        ("", False),
+    ],
+)
+def test_misuse_of_own_tools(command, wrong):
+    assert bool(misuse(command)) is wrong

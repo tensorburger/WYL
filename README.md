@@ -62,7 +62,7 @@ Depo herkese açık, giriş gerekmez:
 git clone https://github.com/tensorburger/WYL.git ~/WYL && bash ~/WYL/install.sh
 ```
 
-Yeni sürüm için: `cd ~/WYL && git pull && bash install.sh`. AI adresi yanlışsa WYL içinde `/host <ip:port>` yaz.
+Yeni sürüm için WYL'in içinde **WYL'i güncelle**'yi seç (ya da `wyl update wyl`); indirir, kurar, yeniden açar. AI adresi yanlışsa WYL içinde `/host <ip:port>` yaz.
 
 ## 3. Aç ve kullan
 
@@ -128,6 +128,7 @@ ağ üzerinden şifresiz gider; gerçek parolaları yazma.
 | `wyl discover` | Kali'deki tüm güvenlik araçlarını bulur ve gruplar |
 | `wyl discover web` / `wyl discover sql` | Bir grubu ya da kelimeyle eşleşen araçları gösterir |
 | `wyl update` | Kurulu araçları hemen günceller |
+| `wyl update wyl` | WYL'in kendisini günceller |
 | `wyl update auto off` | Otomatik güncellemeyi kapatır (`on` açar) |
 | `wyl tool` | WYL'in kendi araçlarını listeler |
 | `wyl language.turkish` | Dili değiştirir (`english`, `german`) |

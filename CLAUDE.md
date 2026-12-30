@@ -88,7 +88,7 @@ Bu klasörün kendisi `wyl/` proje köküdür.
     girdisiz, ekransız, `sudo`suz, 10 sn sınırla çalışır. Bilinmeyen program için yalnızca `man` okunur.
     Düzeltme programı değiştiremez ve daha müdahaleci seçenek ekleyemez (`adds_risk`).
 14. Küçük modelin sağduyusuna güvenme, kuralı koda koy: soru hakkı (3; "bilmiyorum"dan sonra 0), adım sınırı,
-    tekrar eden komutun reddi, yazılamayan rapor yerine öğrenilenler. Eski adımların çıktısı yerine `learned` özeti gider.
+    tekrar eden komutun reddi, kendi araçlarımızın yanlış kullanımı (`scope.misuse`), yazılamayan rapor yerine öğrenilenler. Eski adımların çıktısı yerine `learned` özeti gider.
 15. AI'ın yazdığı işler gösterilmeden `usable()`dan geçer: tek düz komut, aracın kendi programı, yardımda olan
     seçenekler, bilinen boşluklar. Önbellek (`~/.cache/wyl/actions.json`) okunurken de aynı denetim yapılır.
     Boşluklara giren değerler `fill()` içinde tırnaklanır; `-` ile başlayan değer kabul edilmez.
@@ -126,4 +126,5 @@ Her oturum sonunda güncelle.
       `audit` çalıştı). Yeni ekranda bakılacaklar: `/WYL`, gerçek araç listesi, AI ile araç ayarlama, `sudo` parolası,
       `/install`, `/update`, uzun taramada Ctrl+C, terminalde program açıp geri dönme, `RECIPES` komutlarının doğruluğu
 - Depo: `github.com/tensorburger/WYL` (2026-12-30'da kullanıcının isteğiyle **herkese açık**). Parola, anahtar, kişisel bilgi gönderme.
-- WYL'in kendisini güncelleyen bir komut yok: aynı `curl` komutu yeniden çalıştırılır (`share.py` açıkken).
+- `wyl update wyl` / ekranda **WYL'i güncelle**: `git pull --ff-only` + `install.sh` + yeniden açma. Kendiliğinden çalışmaz,
+  yalnızca kullanıcı isteyince. `curl` ile kurulan kopya için aynı `curl` komutu yeniden çalıştırılır.

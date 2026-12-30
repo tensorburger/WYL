@@ -225,3 +225,13 @@ def test_command_typed_on_the_screen(app, screens, capsys):
     shell("tool")
     shell("ai")  # Must not open a screen inside the screen.
     assert "wyl tool audit" in capsys.readouterr().out and len(screens) == 2
+
+
+@pytest.mark.parametrize("changed,restarts", [(True, 1), (False, 0), (None, 0)])
+def test_new_version_is_started(app, screens, monkeypatch, changed, restarts):
+    started = []
+    monkeypatch.setattr(main, "restart", lambda: started.append(1))
+    monkeypatch.setattr(main.Updater, "update_wyl", lambda self: changed)
+    main.open_screen(app)
+    screens[1][1]("update wyl")
+    assert len(started) == restarts

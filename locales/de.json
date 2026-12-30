@@ -76,7 +76,7 @@
   "help.update": "Installierte Werkzeuge jetzt aktualisieren",
   "help.update_auto": "Automatische Updates ein- oder ausschalten",
   "help.tool": "Eigene Werkzeuge von WYL auflisten; 'wyl tool <Name> ...' startet eines",
-  "update.usage": "Verwendung: wyl update oder wyl update auto on|off",
+  "update.usage": "Verwendung: wyl update oder wyl update wyl / wyl update auto on|off",
   "update.auto_on": "Automatische Updates sind an (alle {days} Tage).",
   "update.auto_off": "Automatische Updates sind aus.",
   "update.auto_start": "Automatisches Update (alle {days} Tage). Strg+C überspringt es.",
@@ -315,5 +315,12 @@
   "blank.file": "Datei",
   "blank.text": "Text",
   "blank.username": "Benutzername",
-  "blank.args": "Argumente"
+  "blank.args": "Argumente",
+  "help.update_wyl": "Holt das neueste WYL und startet es neu",
+  "page.update_wyl": "WYL aktualisieren",
+  "update.wyl": "Neue WYL-Version wird gesucht...",
+  "update.wyl_current": "WYL ist aktuell.",
+  "update.wyl_done": "WYL wurde aktualisiert und startet neu.",
+  "update.wyl_failed": "WYL konnte nicht aktualisiert werden; siehe Meldungen oben.",
+  "update.wyl_no_git": "Dieses WYL kam nicht von GitHub. Bitte den Installationsbefehl erneut ausführen."
 }

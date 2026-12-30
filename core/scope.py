@@ -81,6 +81,23 @@ def _networks(target: str) -> list[Network]:
         return []
 
 
+def misuse(command: str) -> str:
+    """What is wrong with the use of one of WYL's own tools, as a note for the AI; '' if nothing."""
+    for segment in assess(command).segments:
+        if segment[:2] != ["wyl", "tool"] or len(segment) < 4:
+            continue
+        name, target = segment[2], segment[3]
+        if name == "audit":
+            return '"wyl tool audit" takes no arguments; it only checks this Kali machine.'
+        several = len(nets := _networks(target)) > 1 or any(net.num_addresses > 1 for net in nets)
+        if name in SAFE_OWN_TOOLS and several:
+            return (
+                f'"wyl tool {name}" takes one device, not a network. '
+                f'To find the devices on a network use "nmap -sn {target}".'
+            )
+    return ""
+
+
 def _target_in(token: str) -> str | None:
     """The address in an argument, or None if the argument is something else."""
     if token.startswith(("/", "~", "./")) or re.search(r"\s", token):

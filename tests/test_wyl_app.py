@@ -383,6 +383,22 @@ def test_ctrl_c_ends_the_smallest_thing(app):
     assert app.input.text == ""
 
 
+def test_wyl_is_not_replaced_while_it_works(app, monkeypatch):
+    lines = []
+    monkeypatch.setattr(app, "_run_shell", lines.append)
+    monkeypatch.setattr(app.agent, "run", lambda task, stop: stop.wait(10))
+    app.handle("task")
+    app.handle("/update wyl")
+    app.escape()
+    choose(app, "Update WYL")
+    assert lines == [] and shown(app).count("still working") == 2
+    app.stop_work()
+    wait_for(lambda: not app.busy)
+    app.handle("wyl update wyl")
+    app.handle("/update")
+    assert lines == ["update wyl", "update"]
+
+
 # --- screen ---------------------------------------------------------------
 
 

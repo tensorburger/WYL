@@ -77,7 +77,7 @@
   "help.update": "Kurulu araçları şimdi günceller",
   "help.update_auto": "Otomatik güncellemeyi açar veya kapatır",
   "help.tool": "WYL'in kendi araçlarını listeler; 'wyl tool <ad> ...' çalıştırır",
-  "update.usage": "Kullanım: wyl update ya da wyl update auto on|off",
+  "update.usage": "Kullanım: wyl update ya da wyl update wyl ya da wyl update auto on|off",
   "update.auto_on": "Otomatik güncelleme açık ({days} günde bir).",
   "update.auto_off": "Otomatik güncelleme kapalı.",
   "update.auto_start": "Otomatik güncelleme ({days} günde bir). Ctrl+C ile atlayabilirsiniz.",
@@ -316,5 +316,12 @@
   "blank.file": "dosya",
   "blank.text": "metin",
   "blank.username": "kullanıcı adı",
-  "blank.args": "argümanlar"
+  "blank.args": "argümanlar",
+  "help.update_wyl": "WYL'in en yeni sürümünü alır ve yeniden açar",
+  "page.update_wyl": "WYL'i güncelle",
+  "update.wyl": "WYL'in yeni sürümüne bakılıyor...",
+  "update.wyl_current": "WYL güncel.",
+  "update.wyl_done": "WYL güncellendi, yeniden açılıyor.",
+  "update.wyl_failed": "WYL güncellenemedi; yukarıdaki iletilere bakın.",
+  "update.wyl_no_git": "Bu WYL GitHub'dan kurulmamış. Kurarken kullandığınız komutu yeniden çalıştırın."
 }

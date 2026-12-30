@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import subprocess
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,9 @@ def source_of(tool: Tool) -> str | None:
     return "apt"
 
 
+ROOT = Path(__file__).resolve().parent.parent
+
+
 class Updater:
     def __init__(self, console: Console, i18n: I18n) -> None:
         self.console = console
@@ -65,6 +69,31 @@ class Updater:
             ok = self._run(tool, "pipx", ["pipx", "upgrade", str(tool.pipx)]) and ok
         self._say("update.done" if ok else "update.failed", "green" if ok else "red")
         return ok
+
+    def update_wyl(self) -> bool | None:
+        """Fetch the newest WYL. Returns whether it changed, or None if that failed."""
+        if not (ROOT / ".git").exists() or find_program("git") is None:
+            self._say("update.wyl_no_git", "yellow")
+            return None
+        self._say("update.wyl", "cyan")
+        before = self._revision()
+        # Only ever moves forward; changes the user made are never overwritten.
+        if run_attached(["git", "-C", str(ROOT), "pull", "--ff-only"]) != 0:
+            self._say("update.wyl_failed", "red")
+            return None
+        if self._revision() == before:
+            self._say("update.wyl_current", "green")
+            return False
+        if run_attached(["bash", str(ROOT / "install.sh")]) != 0:
+            self._say("update.wyl_failed", "red")
+            return None
+        self._say("update.wyl_done", "green")
+        return True
+
+    @staticmethod
+    def _revision() -> str:
+        argv = ["git", "-C", str(ROOT), "rev-parse", "HEAD"]
+        return subprocess.run(argv, capture_output=True, text=True).stdout.strip()
 
     def _apt(self, packages: list[str]) -> bool:
         if not packages:
